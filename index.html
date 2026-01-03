@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>ステップワーク - あなたのペースで働く</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes progress {
+            from { width: 0%; }
+            to { width: 100%; }
+        }
+        .animate-progress {
+            animation: progress 90s linear infinite;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-fadeIn {
+            animation: fadeIn 0.5s ease-out;
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .glass-effect {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.9);
+        }
+        .gradient-border {
+            border: 2px solid transparent;
+            background: linear-gradient(white, white) padding-box,
+                        linear-gradient(135deg, #0ea5e9, #3b82f6) border-box;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // Lucide Icons を SVG として定義
+        const Icon = ({ d, size = 24, ...props }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+                <path d={d} />
+            </svg>
+        );
+
+        const Search = (props) => <Icon d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" {...props} />;
+        const Users = (props) => <Icon d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" {...props} />;
+        const TrendingUp = (props) => <Icon d="M23 6l-9.5 9.5-5-5L1 18M23 6h-7M23 6v7" {...props} />;
+        const Heart = (props) => <Icon d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" {...props} />;
+        const Filter = (props) => <Icon d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" {...props} />;
+        const Star = (props) => <Icon d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" {...props} />;
+        const Clock = (props) => <Icon d="M12 2v10l4 4M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z" {...props} />;
+        const ChevronRight = (props) => <Icon d="M9 18l6-6-6-6" {...props} />;
+        const Play = (props) => <Icon d="M5 3l14 9-14 9V3z" {...props} />;
+        const MessageCircle = (props) => <Icon d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" {...props} />;
+        const Award = (props) => <Icon d="M12 15a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM8.21 13.89L7 23l5-3 5 3-1.21-9.11" {...props} />;
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('jobs');
+            const [selectedJob, setSelectedJob] = useState(null);
+            const [selectedCommunity, setSelectedCommunity] = useState(null);
+            const [selectedVoice, setSelectedVoice] = useState(null);
+            const [filters, setFilters] = useState({
+                remote: '',
+                difficulty: '',
+                interview: '',
+                category: ''
+            });
+            const [searchKeyword, setSearchKeyword] = useState('');
+            const [weeklyGoals, setWeeklyGoals] = useState({
+                week1: {
+                    goals: [
+                        { id: 1, text: '週に1回、2時間の作業を完了する', completed: false },
+                        { id: 2, text: '新しいカテゴリの仕事に挑戦する', completed: false },
+                        { id: 3, text: 'コミュニティで1回発言する（見るだけでもOK）', completed: false }
+                    ],
+                    unlocked: true
+                },
+                week2: {
+                    goals: [
+                        { id: 4, text: '週に2回、作業を完了する', completed: false },
+                        { id: 5, text: '先輩の声を1つ視聴する', completed: false },
+                        { id: 6, text: 'AI人事面接ありの仕事に応募する', completed: false }
+                    ],
+                    unlocked: false
+                },
+                week3: {
+                    goals: [
+                        { id: 7, text: '週に3回、作業を完了する', completed: false },
+                        { id: 8, text: 'コミュニティで実際に発言してみる', completed: false },
+                        { id: 9, text: '面接ありの仕事にチャレンジする', completed: false }
+                    ],
+                    unlocked: false
+                }
+            });
+            const [userProgress, setUserProgress] = useState({
+                completedTasks: 0,
+                totalEarnings: 0,
+                currentLevel: 1,
+                currentExp: 0,
+                expToNextLevel: 3,
+                achievements: ['初めての一歩']
+            });
+            const [talentQuestions, setTalentQuestions] = useState({
+                answered: false,
+                answers: {}
+            });
+            const [revealedAchievements, setRevealedAchievements] = useState([]);
+
+            const toggleGoal = (week, goalId) => {
+                setWeeklyGoals(prev => {
+                    const updatedWeek = {
+                        ...prev[week],
+                        goals: prev[week].goals.map(goal =>
+                            goal.id === goalId ? { ...goal, completed: !goal.completed } : goal
+                        )
+                    };
+
+                    const allCompleted = updatedWeek.goals.every(g => g.completed);
+                    const nextWeek = week === 'week1' ? 'week2' : week === 'week2' ? 'week3' : null;
+                    
+                    // チェックボックスをつけた時の処理
+                    const goal = updatedWeek.goals.find(g => g.id === goalId);
+                    if (goal && goal.completed) {
+                        // レベルアップ処理
+                        setUserProgress(prevProgress => {
+                            const newExp = prevProgress.currentExp + 1;
+                            const expNeeded = prevProgress.expToNextLevel;
+                            
+                            if (newExp >= expNeeded) {
+                                // レベルアップ！
+                                const newLevel = prevProgress.currentLevel + 1;
+                                const newExpToNext = Math.floor(expNeeded * 1.5); // 次のレベルに必要な経験値を1.5倍に
+                                
+                                return {
+                                    ...prevProgress,
+                                    completedTasks: prevProgress.completedTasks + 1,
+                                    totalEarnings: prevProgress.totalEarnings + 500,
+                                    currentLevel: newLevel,
+                                    currentExp: 0,
+                                    expToNextLevel: newExpToNext,
+                                    achievements: [...prevProgress.achievements, `レベル${newLevel}達成`]
+                                };
+                            } else {
+                                // 経験値増加のみ
+                                return {
+                                    ...prevProgress,
+                                    completedTasks: prevProgress.completedTasks + 1,
+                                    totalEarnings: prevProgress.totalEarnings + 500,
+                                    currentExp: newExp
+                                };
+                            }
+                        });
+                    } else if (goal && !goal.completed) {
+                        // チェックを外した時
+                        setUserProgress(prevProgress => ({
+                            ...prevProgress,
+                            completedTasks: Math.max(0, prevProgress.completedTasks - 1),
+                            totalEarnings: Math.max(0, prevProgress.totalEarnings - 500),
+                            currentExp: Math.max(0, prevProgress.currentExp - 1)
+                        }));
+                    }
+                    
+                    if (allCompleted && nextWeek && !prev[nextWeek].unlocked) {
+                        return {
+                            ...prev,
+                            [week]: updatedWeek,
+                            [nextWeek]: { ...prev[nextWeek], unlocked: true }
+                        };
+                    }
+
+                    return {
+                        ...prev,
+                        [week]: updatedWeek
+                    };
+                });
+            };
+
+            const calculateTalents = (answers) => {
+                const talents = [];
+                
+                if (answers.hobby === 'game') {
+                    talents.push({
+                        icon: '🎮',
+                        skill: 'ゲーム経験',
+                        strength: '集中力・分析力・問題解決能力',
+                        jobs: 'ゲーム攻略記事作成、バグテスト、データ分析'
+                    });
+                }
+                if (answers.hobby === 'anime') {
+                    talents.push({
+                        icon: '📺',
+                        skill: 'アニメ・漫画知識',
+                        strength: 'コンテンツ理解力・レビュー力',
+                        jobs: 'アニメレビュー記事作成、コンテンツ紹介'
+                    });
+                }
+                if (answers.hobby === 'music') {
+                    talents.push({
+                        icon: '🎵',
+                        skill: '音楽センス',
+                        strength: '感性・表現力・プレイリスト作成力',
+                        jobs: 'プレイリスト作成、音楽レビュー'
+                    });
+                }
+                if (answers.hobby === 'reading') {
+                    talents.push({
+                        icon: '📚',
+                        skill: '読書・リサーチ習慣',
+                        strength: '情報収集力・文章理解力',
+                        jobs: '市場調査、レポート作成、記事作成'
+                    });
+                }
+                
+                if (answers.skill === 'typing') {
+                    talents.push({
+                        icon: '⌨️',
+                        skill: 'タイピングスキル',
+                        strength: '正確な入力・スピード',
+                        jobs: 'データ入力、文字起こし、チャットサポート'
+                    });
+                }
+                if (answers.skill === 'research') {
+                    talents.push({
+                        icon: '🔍',
+                        skill: 'ネット検索・調査',
+                        strength: '情報検索能力・まとめ力',
+                        jobs: 'リサーチ補助、商品レビュー収集'
+                    });
+                }
+                if (answers.skill === 'design') {
+                    talents.push({
+                        icon: '🎨',
+                        skill: 'デザインセンス',
+                        strength: 'ビジュアル感覚・画像加工',
+                        jobs: 'SNS画像加工、テンプレート編集'
+                    });
+                }
+                
+                if (answers.strength === 'focus') {
+                    talents.push({
+                        icon: '🎯',
+                        skill: '集中して作業する力',
+                        strength: '単純作業への適性・持続力',
+                        jobs: 'データ入力、検品作業、在庫管理'
+                    });
+                }
+                if (answers.strength === 'detail') {
+                    talents.push({
+                        icon: '🔬',
+                        skill: '細かい作業が得意',
+                        strength: '正確性・丁寧さ',
+                        jobs: '校正、データチェック、画像タグ付け'
+                    });
+                }
+                
+                return talents.length > 0 ? talents : [
+                    {
+                        icon: '✨',
+                        skill: 'あなたの可能性',
+                        strength: '焦らず少しずつ見つけていきましょう',
+                        jobs: 'まずは簡単なデータ入力から始めてみましょう'
+                    }
+                ];
+            };
+
+            const handleTalentAnswers = (answers) => {
+                setTalentQuestions({
+                    answered: true,
+                    answers: answers
+                });
+            };
+
+            const revealAchievement = (index) => {
+                if (!revealedAchievements.includes(index)) {
+                    setRevealedAchievements([...revealedAchievements, index]);
+                }
+            };
+
+            const jobs = [
+                {
+                    id: 1,
+                    title: 'データ入力（ウォーミングアップタスク）',
+                    category: 'データ入力',
+                    reward: 1000,
+                    duration: '1時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: 'あなたの初めての成功体験：簡単なExcelデータ入力作業です。',
+                    requirements: '特別なスキルは不要です'
+                },
+                {
+                    id: 2,
+                    title: 'アンケート回答・リサーチ補助',
+                    category: 'リサーチ',
+                    reward: 1500,
+                    duration: '1.5時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: '製品に関するアンケート回答とまとめ作業',
+                    requirements: 'ネット検索ができればOK'
+                },
+                {
+                    id: 3,
+                    title: 'ゲーム攻略記事の作成',
+                    category: 'ライティング',
+                    reward: 3000,
+                    duration: '3時間',
+                    difficulty: '経験者向け',
+                    remote: 'ほぼ在宅（月1回オンラインMTG）',
+                    communication: 'テキストメイン、月1回MTG',
+                    interview: 'AI人事面接あり',
+                    description: 'あなたのゲーム経験を活かせる仕事です',
+                    requirements: 'ゲームプレイ経験、文章作成'
+                },
+                {
+                    id: 4,
+                    title: 'SNS投稿画像の加工',
+                    category: 'デザイン',
+                    reward: 2000,
+                    duration: '2時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: 'テンプレートを使った簡単な画像加工',
+                    requirements: '基本的なPC操作ができればOK'
+                },
+                {
+                    id: 5,
+                    title: '検品・梱包スタッフ',
+                    category: '工場作業',
+                    reward: 3000,
+                    duration: '3時間',
+                    difficulty: '初心者向け',
+                    remote: '出勤必須',
+                    communication: '会話ほぼなし',
+                    interview: '面接なし',
+                    description: '商品の検品と梱包作業。単純作業でコミュニケーション最小限。',
+                    requirements: '特別なスキル不要、丁寧な作業ができること'
+                },
+                {
+                    id: 6,
+                    title: 'コールセンター（チャットサポート）',
+                    category: 'カスタマーサポート',
+                    reward: 4000,
+                    duration: '4時間',
+                    difficulty: '経験者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: 'AI人事面接あり',
+                    description: 'お客様からの問い合わせにチャットで対応。電話対応なし。',
+                    requirements: 'タイピングスキル、丁寧な文章作成'
+                },
+                {
+                    id: 7,
+                    title: 'Web記事の校正・チェック',
+                    category: 'ライティング',
+                    reward: 2500,
+                    duration: '2.5時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: '記事の誤字脱字チェックと簡単な修正作業',
+                    requirements: '読解力、丁寧さ'
+                },
+                {
+                    id: 8,
+                    title: 'YouTube動画の文字起こし',
+                    category: 'データ入力',
+                    reward: 2000,
+                    duration: '2時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: '動画の音声を文字に起こす作業。自分のペースでOK',
+                    requirements: 'タイピングができればOK'
+                },
+                {
+                    id: 9,
+                    title: '商品レビューの収集・整理',
+                    category: 'リサーチ',
+                    reward: 1800,
+                    duration: '2時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: 'ECサイトのレビューを集めてExcelにまとめる',
+                    requirements: 'コピー&ペーストができればOK'
+                },
+                {
+                    id: 10,
+                    title: 'アニメ・漫画のレビュー記事作成',
+                    category: 'ライティング',
+                    reward: 3500,
+                    duration: '3時間',
+                    difficulty: '経験者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: 'AI人事面接あり',
+                    description: '好きなアニメや漫画について書く仕事',
+                    requirements: 'アニメ・漫画好き、文章作成'
+                },
+                {
+                    id: 11,
+                    title: 'イラスト素材の整理・タグ付け',
+                    category: 'デザイン',
+                    reward: 1600,
+                    duration: '2時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: '素材サイトのイラストにタグを付ける簡単な作業',
+                    requirements: 'PCの基本操作ができればOK'
+                },
+                {
+                    id: 12,
+                    title: 'ECサイトの商品画像登録',
+                    category: 'データ入力',
+                    reward: 2200,
+                    duration: '2時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: '商品画像と説明文をシステムに登録',
+                    requirements: '丁寧な作業ができること'
+                },
+                {
+                    id: 13,
+                    title: 'SNS投稿の予約設定',
+                    category: 'その他',
+                    reward: 1500,
+                    duration: '1.5時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: '企業SNSの投稿を予約ツールで設定',
+                    requirements: 'SNSの基本操作ができればOK'
+                },
+                {
+                    id: 14,
+                    title: 'ブログ記事の画像選定',
+                    category: 'デザイン',
+                    reward: 1700,
+                    duration: '1.5時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: '記事に合う画像を無料素材サイトから探す',
+                    requirements: 'センスがあればより良い（必須ではない）'
+                },
+                {
+                    id: 15,
+                    title: '音楽プレイリストの作成',
+                    category: 'その他',
+                    reward: 2000,
+                    duration: '2時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: 'テーマに合った音楽プレイリストを作成',
+                    requirements: '音楽が好きであればOK'
+                },
+                {
+                    id: 16,
+                    title: '在庫管理データの更新',
+                    category: 'データ入力',
+                    reward: 2400,
+                    duration: '2.5時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: '倉庫の在庫数をExcelに入力・更新',
+                    requirements: '正確な入力ができること'
+                },
+                {
+                    id: 17,
+                    title: '商品説明文のリライト',
+                    category: 'ライティング',
+                    reward: 3200,
+                    duration: '3時間',
+                    difficulty: '経験者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: 'AI人事面接あり',
+                    description: '既存の商品説明を魅力的に書き直す',
+                    requirements: '文章作成スキル'
+                },
+                {
+                    id: 18,
+                    title: 'メール対応（定型文使用）',
+                    category: 'カスタマーサポート',
+                    reward: 2800,
+                    duration: '3時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: '定型文を使ったメール返信業務',
+                    requirements: '丁寧な対応ができること'
+                },
+                {
+                    id: 19,
+                    title: 'PDF資料のテキスト化',
+                    category: 'データ入力',
+                    reward: 2100,
+                    duration: '2時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: 'PDF資料をWordやテキストに変換',
+                    requirements: 'タイピングができればOK'
+                },
+                {
+                    id: 20,
+                    title: 'アプリのバグ報告・テスト',
+                    category: 'その他',
+                    reward: 2600,
+                    duration: '2.5時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: 'アプリを使ってバグを見つけて報告',
+                    requirements: 'スマホ操作ができればOK'
+                },
+                {
+                    id: 21,
+                    title: '倉庫内軽作業（仕分け）',
+                    category: '工場作業',
+                    reward: 3500,
+                    duration: '3時間',
+                    difficulty: '初心者向け',
+                    remote: '出勤必須',
+                    communication: '会話ほぼなし',
+                    interview: '面接なし',
+                    description: '商品を指定場所に運ぶ単純作業',
+                    requirements: '体力がある方'
+                },
+                {
+                    id: 22,
+                    title: '清掃スタッフ（早朝・深夜）',
+                    category: '清掃',
+                    reward: 4000,
+                    duration: '3時間',
+                    difficulty: '初心者向け',
+                    remote: '出勤必須',
+                    communication: '会話ほぼなし',
+                    interview: '面接なし',
+                    description: 'オフィスや施設の清掃。人が少ない時間帯',
+                    requirements: '体力、丁寧な作業'
+                },
+                {
+                    id: 23,
+                    title: 'ネットショップの在庫確認',
+                    category: 'リサーチ',
+                    reward: 1900,
+                    duration: '2時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: '複数サイトで商品の在庫状況を確認',
+                    requirements: 'ネット検索ができればOK'
+                },
+                {
+                    id: 24,
+                    title: 'データベースの重複チェック',
+                    category: 'データ入力',
+                    reward: 2300,
+                    duration: '2.5時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: 'Excel内の重複データを見つけて整理',
+                    requirements: 'Excel基本操作'
+                },
+                {
+                    id: 25,
+                    title: 'テンプレートで名刺・チラシ作成',
+                    category: 'デザイン',
+                    reward: 2700,
+                    duration: '2.5時間',
+                    difficulty: '初心者向け',
+                    remote: '完全在宅（オンラインMTGなし）',
+                    communication: 'テキストチャットのみ',
+                    interview: '面接なし',
+                    description: 'テンプレートを使った名刺やチラシの作成',
+                    requirements: 'PCの基本操作ができればOK'
+                }
+            ];
+
+            const filteredJobs = jobs.filter(job => {
+                if (searchKeyword && !job.title.toLowerCase().includes(searchKeyword.toLowerCase()) && 
+                    !job.description.toLowerCase().includes(searchKeyword.toLowerCase()) &&
+                    !job.category.toLowerCase().includes(searchKeyword.toLowerCase())) return false;
+                if (filters.remote && job.remote !== filters.remote) return false;
+                if (filters.difficulty && job.difficulty !== filters.difficulty) return false;
+                if (filters.interview && job.interview !== filters.interview) return false;
+                if (filters.category && job.category !== filters.category) return false;
+                return true;
+            });
+
+            const handleFilterChange = (filterName, value) => {
+                setFilters(prev => ({
+                    ...prev,
+                    [filterName]: value
+                }));
+            };
+
+            const voices = [
+                {
+                    id: 1,
+                    name: '田中さん（元ニート歴3年）',
+                    theme: '初めて仕事に応募する時の恐怖は？',
+                    duration: '1:30',
+                    thumbnail: '🎮',
+                    preview: '最初は手が震えました。でも、テキストだけで完結する仕事を選んだら...'
+                },
+                {
+                    id: 2,
+                    name: '佐藤さん（元ニート歴2年）',
+                    theme: '仕事が辛くなったらどうした？',
+                    duration: '2:00',
+                    thumbnail: '📚',
+                    preview: '無理せず休む。それが一番大事でした。焦らないこと...'
+                },
+                {
+                    id: 3,
+                    name: '鈴木さん（元ニート歴4年）',
+                    theme: 'ゲーム好きが仕事に繋がった話',
+                    duration: '1:45',
+                    thumbnail: '🎯',
+                    preview: 'ゲーム攻略記事の作成から始めて、今では...'
+                },
+                {
+                    id: 4,
+                    name: '山田さん（元ニート歴5年）',
+                    theme: '引きこもりから社会復帰までの全記録',
+                    duration: '58:30',
+                    thumbnail: '🌱',
+                    preview: '5年間の引きこもり生活からどうやって抜け出したか、全てお話しします...'
+                },
+                {
+                    id: 5,
+                    name: '中村さん（元ニート歴1年）',
+                    theme: '親との関係が変わった瞬間',
+                    duration: '12:45',
+                    thumbnail: '💖',
+                    preview: '「働いてないお前は価値がない」と言われ続けた日々から...'
+                },
+                {
+                    id: 6,
+                    name: '伊藤さん（元ニート歴6年）',
+                    theme: '在宅ワークで月15万円稼げるようになるまで',
+                    duration: '35:20',
+                    thumbnail: '💰',
+                    preview: '完全在宅で人と会わずに生活できるようになった方法を全て公開...'
+                },
+                {
+                    id: 7,
+                    name: '高橋さん（元ニート歴3年）',
+                    theme: '面接が怖い人へ - AI面接の実体験',
+                    duration: '8:15',
+                    thumbnail: '🤖',
+                    preview: 'AI人事面接って実際どうなの？やってみた感想を正直に...'
+                },
+                {
+                    id: 8,
+                    name: '小林さん（元ニート歴4年）',
+                    theme: 'アニメオタクがライターになった話',
+                    duration: '22:30',
+                    thumbnail: '📝',
+                    preview: '「オタク趣味は無駄」と言われ続けたけど、それが収入源になった...'
+                },
+                {
+                    id: 9,
+                    name: '渡辺さん（元ニート歴2年）',
+                    theme: 'メンタルクリニックに通いながら働く',
+                    duration: '15:40',
+                    thumbnail: '🏥',
+                    preview: '精神的に不安定でも、無理なく働ける方法を見つけました...'
+                },
+                {
+                    id: 10,
+                    name: '加藤さん（元ニート歴7年）',
+                    theme: '30代からの社会復帰 - 遅すぎることはない',
+                    duration: '42:15',
+                    thumbnail: '✨',
+                    preview: '33歳で初めて働き始めた私の7年間の歩みと今の生活...'
+                }
+            ];
+
+            const communities = [
+                { 
+                    name: 'ゲーム好き集まれ', 
+                    members: 234, 
+                    icon: '🎮', 
+                    lastActive: '2分前',
+                    messages: [
+                        { user: '匿名ユーザー123', text: '最近エルデンリングにハマってるんだけど、おすすめのビルドある？', time: '2分前' },
+                        { user: '匿名ユーザー456', text: '魔術師ビルドが初心者には楽だよ！遠距離から攻撃できるし', time: '5分前' },
+                        { user: '匿名ユーザー789', text: 'わかる。自分も最初は魔術師でクリアした', time: '8分前' },
+                        { user: '匿名ユーザー321', text: 'ボス戦で詰まったら、協力プレイもおすすめ', time: '12分前' }
+                    ]
+                },
+                { 
+                    name: 'アニメ・漫画トーク', 
+                    members: 189, 
+                    icon: '📺', 
+                    lastActive: '5分前',
+                    messages: [
+                        { user: '匿名ユーザーA', text: '今期のアニメで何観てる？', time: '5分前' },
+                        { user: '匿名ユーザーB', text: '異世界系を3本くらい。あとは日常系も', time: '10分前' },
+                        { user: '匿名ユーザーC', text: '推しの子の続きが気になる...', time: '15分前' },
+                        { user: '匿名ユーザーD', text: '漫画の方が先に進んでるから、読んでみるといいよ', time: '20分前' }
+                    ]
+                },
+                { 
+                    name: '音楽・DTM', 
+                    members: 156, 
+                    icon: '🎵', 
+                    lastActive: '10分前',
+                    messages: [
+                        { user: '匿名ユーザーX', text: 'DTM初めて3ヶ月、なかなか良い曲が作れない...', time: '10分前' },
+                        { user: '匿名ユーザーY', text: '最初はみんなそうだよ。まずはコード進行を真似することから始めるといい', time: '15分前' },
+                        { user: '匿名ユーザーZ', text: 'YouTubeのチュートリアル動画も参考になる', time: '18分前' }
+                    ]
+                },
+                { 
+                    name: '猫・ペット好き', 
+                    members: 201, 
+                    icon: '🐱', 
+                    lastActive: '1分前',
+                    messages: [
+                        { user: '匿名ユーザー111', text: 'うちの猫が今日も可愛い（親バカ）', time: '1分前' },
+                        { user: '匿名ユーザー222', text: 'わかる。猫って見てるだけで癒される', time: '3分前' },
+                        { user: '匿名ユーザー333', text: '写真見せて！', time: '5分前' },
+                        { user: '匿名ユーザー444', text: '猫カフェ行きたいなぁ', time: '8分前' }
+                    ]
+                },
+                { 
+                    name: '読書・小説', 
+                    members: 143, 
+                    icon: '📚', 
+                    lastActive: '15分前',
+                    messages: [
+                        { user: '匿名ユーザーα', text: 'ミステリー小説でおすすめある？', time: '15分前' },
+                        { user: '匿名ユーザーβ', text: '東野圭吾の作品は読みやすくておすすめ', time: '20分前' },
+                        { user: '匿名ユーザーγ', text: 'ラノベも結構面白いの多いよ', time: '25分前' }
+                    ]
+                },
+                { 
+                    name: 'データ入力の仕事仲間募集', 
+                    members: 87, 
+                    icon: '💼', 
+                    lastActive: '3分前',
+                    messages: [
+                        { user: '匿名ユーザー501', text: '今週データ入力の案件3つやったんだけど、意外と楽しい', time: '3分前' },
+                        { user: '匿名ユーザー502', text: '自分も始めたばかり。コツとかある？', time: '8分前' },
+                        { user: '匿名ユーザー503', text: 'ショートカットキー覚えると効率上がるよ！', time: '12分前' },
+                        { user: '匿名ユーザー504', text: '一緒に頑張ろう！', time: '15分前' }
+                    ]
+                },
+                { 
+                    name: 'ライター志望者の集い', 
+                    members: 124, 
+                    icon: '✍️', 
+                    lastActive: '7分前',
+                    messages: [
+                        { user: '匿名ユーザー601', text: '記事作成の案件に応募したいけど、文章力に自信がない...', time: '7分前' },
+                        { user: '匿名ユーザー602', text: '最初はみんなそう。まずは短い記事から始めるといいよ', time: '10分前' },
+                        { user: '匿名ユーザー603', text: 'ゲーム攻略記事とかアニメレビューなら好きなことが書けるから楽しい', time: '15分前' },
+                        { user: '匿名ユーザー604', text: 'ChatGPT使って文章の構成考えてもらうのもアリ', time: '20分前' }
+                    ]
+                },
+                { 
+                    name: 'チャットサポート経験者', 
+                    members: 92, 
+                    icon: '💬', 
+                    lastActive: '12分前',
+                    messages: [
+                        { user: '匿名ユーザー701', text: 'チャットサポートって電話なくて楽だけど、文章力いるよね', time: '12分前' },
+                        { user: '匿名ユーザー702', text: 'テンプレート用意しておくと便利', time: '18分前' },
+                        { user: '匿名ユーザー703', text: '丁寧語の使い方に慣れるまで時間かかった', time: '25分前' }
+                    ]
+                },
+                { 
+                    name: '工場・倉庫作業の情報交換', 
+                    members: 156, 
+                    icon: '🏭', 
+                    lastActive: '20分前',
+                    messages: [
+                        { user: '匿名ユーザー801', text: '検品作業始めたけど、黙々とできて自分に合ってる', time: '20分前' },
+                        { user: '匿名ユーザー802', text: '体動かす仕事って意外とストレス解消になる', time: '30分前' },
+                        { user: '匿名ユーザー803', text: '人とあまり話さなくていいのが助かる', time: '35分前' },
+                        { user: '匿名ユーザー804', text: 'シフト制で週2-3日から始められるところもあるよ', time: '40分前' }
+                    ]
+                },
+                { 
+                    name: '在宅ワーク初心者応援', 
+                    members: 218, 
+                    icon: '🏠', 
+                    lastActive: '5分前',
+                    messages: [
+                        { user: '匿名ユーザー901', text: '完全在宅で月5万円稼げるようになった！', time: '5分前' },
+                        { user: '匿名ユーザー902', text: 'すごい！どんな仕事してるの？', time: '8分前' },
+                        { user: '匿名ユーザー903', text: 'データ入力とライティングを組み合わせてる', time: '12分前' },
+                        { user: '匿名ユーザー904', text: '自分も在宅で働きたい。参考になる', time: '15分前' }
+                    ]
+                }
+            ];
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-sky-50 via-blue-50 to-cyan-50 relative overflow-hidden">
+                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-sky-200/20 via-transparent to-transparent"></div>
+                    <div className="relative z-0">
+                    <header className="bg-gradient-to-r from-sky-500 via-blue-500 to-cyan-500 shadow-xl sticky top-0 z-10">
+                        <div className="max-w-6xl mx-auto px-3 py-4">
+                            <div className="flex items-center gap-2">
+                                <span className="text-3xl animate-float">🚀</span>
+                                <div>
+                                    <h1 className="text-xl sm:text-2xl font-black text-white drop-shadow-lg">
+                                        ステップワーク
+                                    </h1>
+                                    <p className="text-xs sm:text-sm text-sky-100 font-medium">あなたのペースで、少しずつ前へ ✨</p>
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    <main className="max-w-6xl mx-auto px-3 py-4 sm:px-4 sm:py-6">
+                        <div className="bg-gradient-to-r from-sky-400 to-blue-500 rounded-xl sm:rounded-2xl p-4 sm:p-6 text-white mb-4 sm:mb-6 shadow-lg">
+                            <div className="flex justify-between items-center">
+                                <div className="flex-1">
+                                    <h2 className="text-lg sm:text-xl font-bold mb-2">素晴らしい進歩です！</h2>
+                                    <p className="text-xs sm:text-sm text-sky-100">タスク: {userProgress.completedTasks}件 | 報酬: ¥{userProgress.totalEarnings.toLocaleString()}</p>
+                                </div>
+                                <div className="text-center ml-3">
+                                    <div className="text-2xl sm:text-3xl mb-1">⭐</div>
+                                    <div className="text-xs sm:text-sm whitespace-nowrap">Lv {userProgress.currentLevel}</div>
+                                </div>
+                            </div>
+                            <div className="mt-4 bg-white/20 backdrop-blur-sm rounded-full h-3 overflow-hidden">
+                                <div 
+                                    className="bg-gradient-to-r from-yellow-300 via-orange-300 to-pink-300 rounded-full h-3 transition-all duration-500" 
+                                    style={{
+                                        width: `${(userProgress.currentExp / userProgress.expToNextLevel) * 100}%`,
+                                        boxShadow: '0 0 20px rgba(253, 224, 71, 0.5)'
+                                    }}
+                                ></div>
+                            </div>
+                            <p className="text-xs text-sky-100 mt-2 font-medium flex items-center gap-1">
+                                <span>🎯</span> 次のレベルまであと{userProgress.expToNextLevel - userProgress.currentExp}タスク
+                            </p>
+                        </div>
+
+                        <div className="flex gap-2 mb-4 sm:mb-6 overflow-x-auto pb-2">
+                            <button
+                                onClick={() => setActiveTab('jobs')}
+                                className={`px-3 py-2 sm:px-4 rounded-xl text-sm sm:text-base font-bold transition-all flex items-center gap-1 sm:gap-2 whitespace-nowrap ${
+                                    activeTab === 'jobs'
+                                        ? 'bg-gradient-to-r from-sky-500 to-blue-500 text-white shadow-lg scale-105'
+                                        : 'bg-white text-gray-700 hover:bg-sky-50 hover:scale-105'
+                                }`}
+                            >
+                                <Search size={18} />
+                                仕事を探す
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('progress')}
+                                className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-2 whitespace-nowrap ${
+                                    activeTab === 'progress'
+                                        ? 'bg-sky-500 text-white shadow-md'
+                                        : 'bg-white text-gray-700 hover:bg-sky-50'
+                                }`}
+                            >
+                                <TrendingUp size={18} />
+                                あなたの歩み
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('voices')}
+                                className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-2 whitespace-nowrap ${
+                                    activeTab === 'voices'
+                                        ? 'bg-sky-500 text-white shadow-md'
+                                        : 'bg-white text-gray-700 hover:bg-sky-50'
+                                }`}
+                            >
+                                <Play size={18} />
+                                先輩の声
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('community')}
+                                className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-2 whitespace-nowrap ${
+                                    activeTab === 'community'
+                                        ? 'bg-sky-500 text-white shadow-md'
+                                        : 'bg-white text-gray-700 hover:bg-sky-50'
+                                }`}
+                            >
+                                <Users size={18} />
+                                コミュニティ
+                            </button>
+                        </div>
+
+                        {activeTab === 'jobs' && (
+                            <div>
+                                <div className="bg-white rounded-xl p-3 sm:p-4 mb-4 sm:mb-6 shadow">
+                                    <div className="mb-4">
+                                        <label className="block text-sm font-semibold text-gray-700 mb-2">仕事名で検索</label>
+                                        <div className="flex gap-2">
+                                            <input
+                                                type="text"
+                                                placeholder="例：データ入力、ライティング"
+                                                value={searchKeyword}
+                                                onChange={(e) => setSearchKeyword(e.target.value)}
+                                                className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-transparent"
+                                            />
+                                            <button
+                                                onClick={() => {}}
+                                                className="bg-gradient-to-r from-sky-500 to-blue-600 text-white px-4 sm:px-6 py-2 rounded-xl text-sm font-black hover:from-sky-600 hover:to-blue-700 transition-all whitespace-nowrap shadow-lg hover:shadow-xl hover:scale-105"
+                                            >
+                                                🔍 検索
+                                            </button>
+                                        </div>
+                                        {searchKeyword && (
+                                            <button
+                                                onClick={() => setSearchKeyword('')}
+                                                className="text-xs text-sky-600 mt-2 hover:underline"
+                                            >
+                                                検索をクリア
+                                            </button>
+                                        )}
+                                    </div>
+                                    <div className="border-t pt-4">
+                                        <div className="flex items-center gap-2 mb-3">
+                                            <Filter size={18} className="text-gray-600" />
+                                            <h3 className="font-semibold">フィルター</h3>
+                                        </div>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
+                                        <select 
+                                            className="border rounded-lg px-3 py-2 text-sm"
+                                            value={filters.remote}
+                                            onChange={(e) => handleFilterChange('remote', e.target.value)}
+                                        >
+                                            <option value="">在宅度を選択</option>
+                                            <option value="完全在宅（オンラインMTGなし）">完全在宅（MTGなし）</option>
+                                            <option value="ほぼ在宅（月1回オンラインMTG）">ほぼ在宅（テキストのみ）</option>
+                                            <option value="出勤必須">出勤必須</option>
+                                            <option value="出勤必須（夜間）">出勤必須（夜間）</option>
+                                        </select>
+                                        <select 
+                                            className="border rounded-lg px-3 py-2 text-sm"
+                                            value={filters.difficulty}
+                                            onChange={(e) => handleFilterChange('difficulty', e.target.value)}
+                                        >
+                                            <option value="">難易度を選択</option>
+                                            <option value="初心者向け">初心者向け</option>
+                                            <option value="経験者向け">経験者向け</option>
+                                        </select>
+                                        <select 
+                                            className="border rounded-lg px-3 py-2 text-sm"
+                                            value={filters.interview}
+                                            onChange={(e) => handleFilterChange('interview', e.target.value)}
+                                        >
+                                            <option value="">面接の有無</option>
+                                            <option value="面接なし">面接なし</option>
+                                            <option value="AI人事面接あり">AI人事面接あり</option>
+                                            <option value="面接あり">面接あり</option>
+                                        </select>
+                                        <select 
+                                            className="border rounded-lg px-3 py-2 text-sm"
+                                            value={filters.category}
+                                            onChange={(e) => handleFilterChange('category', e.target.value)}
+                                        >
+                                            <option value="">カテゴリを選択</option>
+                                            <option value="データ入力">データ入力</option>
+                                            <option value="ライティング">ライティング</option>
+                                            <option value="デザイン">デザイン</option>
+                                            <option value="リサーチ">リサーチ</option>
+                                            <option value="工場作業">工場作業</option>
+                                            <option value="カスタマーサポート">カスタマーサポート</option>
+                                            <option value="清掃">清掃</option>
+                                            <option value="その他">その他</option>
+                                        </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-3 sm:space-y-4">
+                                    {filteredJobs.length === 0 ? (
+                                        <div className="bg-white rounded-xl p-6 sm:p-8 shadow text-center">
+                                            <p className="text-gray-500 mb-2">条件に合う仕事が見つかりませんでした</p>
+                                            <button 
+
+                                                onClick={() => setFilters({ remote: '', difficulty: '', interview: '', category: '' })}
+                                                className="text-sky-600 text-sm font-medium hover:underline"
+                                            >
+                                                フィルターをリセット
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        filteredJobs.map(job => (
+                                            <div
+                                                key={job.id}
+                                                className="bg-white rounded-2xl p-3 sm:p-5 shadow-md hover:shadow-2xl transition-all duration-300 card-hover border-2 border-transparent hover:border-sky-200 animate-fadeIn"
+                                            >
+                                                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-3">
+                                                    <div className="flex-1">
+                                                        <h3 className="font-bold text-base sm:text-lg text-gray-800 mb-1">{job.title}</h3>
+                                                        <p className="text-xs sm:text-sm text-gray-600 mb-2">{job.description}</p>
+                                                        <div className="flex flex-wrap gap-1 sm:gap-2">
+                                                            <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-medium">
+                                                                {job.difficulty}
+                                                            </span>
+                                                            <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-medium">
+                                                                {job.remote}
+                                                            </span>
+                                                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                                                                job.interview === '面接なし' 
+                                                                    ? 'bg-purple-100 text-purple-700' 
+                                                                    : job.interview === 'AI人事面接あり'
+                                                                    ? 'bg-yellow-100 text-yellow-700'
+                                                                    : 'bg-red-100 text-red-700'
+                                                            }`}>
+                                                                {job.interview}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    <div className="text-right sm:ml-4 mt-2 sm:mt-0">
+                                                        <div className="text-xl sm:text-2xl font-black bg-gradient-to-r from-sky-600 to-blue-600 bg-clip-text text-transparent">¥{job.reward.toLocaleString()}</div>
+                                                        <div className="text-xs text-gray-500 flex items-center justify-end gap-1 mt-1">
+                                                            <Clock size={12} />
+                                                            {job.duration}目安
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pt-3 border-t gap-2">
+                                                    <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-600">
+                                                        <MessageCircle size={14} className="sm:w-4 sm:h-4" />
+                                                        {job.communication}
+                                                    </div>
+                                                    <button 
+                                                        onClick={() => setSelectedJob(job)}
+                                                        className="text-white text-sm font-black flex items-center justify-center gap-1 hover:gap-2 transition-all bg-gradient-to-r from-sky-500 to-blue-600 px-4 py-2 rounded-xl hover:shadow-lg hover:scale-105"
+                                                    >
+                                                        詳細を見る
+                                                        <ChevronRight size={16} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
+
+                                {selectedJob && (
+                                    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setSelectedJob(null)}>
+                                        <div className="bg-white w-full sm:max-w-2xl sm:rounded-xl rounded-t-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+                                            <div className="sticky top-0 bg-white border-b px-4 py-3 flex items-center justify-between">
+                                                <h2 className="text-lg font-bold text-gray-800">仕事の詳細</h2>
+                                                <button 
+                                                    onClick={() => setSelectedJob(null)}
+                                                    className="text-gray-500 hover:text-gray-700 text-2xl leading-none"
+                                                >
+                                                    ×
+                                                </button>
+                                            </div>
+                                            <div className="p-4 sm:p-6">
+                                                <div className="mb-4">
+                                                    <h3 className="text-xl font-bold text-gray-800 mb-2">{selectedJob.title}</h3>
+                                                    <div className="flex items-center gap-2 mb-3">
+                                                        <span className="bg-sky-100 text-sky-700 px-3 py-1 rounded-full text-sm font-medium">
+                                                            {selectedJob.category}
+                                                        </span>
+                                                        <span className="text-2xl font-bold text-sky-600">¥{selectedJob.reward.toLocaleString()}</span>
+                                                    </div>
+                                                </div>
+
+                                                <div className="space-y-4">
+                                                    <div>
+                                                        <h4 className="font-bold text-gray-700 mb-2 flex items-center gap-2">
+                                                            📝 仕事内容
+                                                        </h4>
+                                                        <p className="text-gray-600 bg-gray-50 p-3 rounded-lg">{selectedJob.description}</p>
+                                                    </div>
+
+                                                    <div>
+                                                        <h4 className="font-bold text-gray-700 mb-2 flex items-center gap-2">
+                                                            ⏰ 作業時間
+                                                        </h4>
+                                                        <p className="text-gray-600 bg-gray-50 p-3 rounded-lg">{selectedJob.duration}目安</p>
+                                                    </div>
+
+                                                    <div>
+                                                        <h4 className="font-bold text-gray-700 mb-2 flex items-center gap-2">
+                                                            🏠 勤務形態
+                                                        </h4>
+                                                        <p className="text-gray-600 bg-gray-50 p-3 rounded-lg">{selectedJob.remote}</p>
+                                                    </div>
+
+                                                    <div>
+                                                        <h4 className="font-bold text-gray-700 mb-2 flex items-center gap-2">
+                                                            💬 コミュニケーション
+                                                        </h4>
+                                                        <p className="text-gray-600 bg-gray-50 p-3 rounded-lg">{selectedJob.communication}</p>
+                                                    </div>
+
+                                                    <div>
+                                                        <h4 className="font-bold text-gray-700 mb-2 flex items-center gap-2">
+                                                            📋 難易度
+                                                        </h4>
+                                                        <p className="text-gray-600 bg-gray-50 p-3 rounded-lg">{selectedJob.difficulty}</p>
+                                                    </div>
+
+                                                    <div>
+                                                        <h4 className="font-bold text-gray-700 mb-2 flex items-center gap-2">
+                                                            🎯 面接
+                                                        </h4>
+                                                        <p className="text-gray-600 bg-gray-50 p-3 rounded-lg">{selectedJob.interview}</p>
+                                                    </div>
+
+                                                    <div>
+                                                        <h4 className="font-bold text-gray-700 mb-2 flex items-center gap-2">
+                                                            ✅ 必要なスキル
+                                                        </h4>
+                                                        <p className="text-gray-600 bg-gray-50 p-3 rounded-lg">{selectedJob.requirements}</p>
+                                                    </div>
+                                                </div>
+
+                                                <div className="mt-6 flex gap-2">
+                                                    <button 
+                                                        onClick={() => setSelectedJob(null)}
+                                                        className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-bold hover:bg-gray-300 transition"
+                                                    >
+                                                        閉じる
+                                                    </button>
+                                                    <button className="flex-1 bg-gradient-to-r from-sky-500 to-blue-600 text-white py-3 rounded-xl font-black hover:from-sky-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl hover:scale-105">
+                                                        応募する
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {activeTab === 'progress' && (
+                            <div className="space-y-4 sm:space-y-6">
+                                <div className="bg-white rounded-xl p-4 sm:p-4 sm:p-6 shadow">
+                                    <h3 className="font-bold text-base sm:text-lg mb-4 flex items-center gap-2">
+                                        <Star className="text-yellow-500" />
+                                        脱ニートロードマップ
+                                    </h3>
+                                    
+                                    <div className="mb-6">
+                                        <div className="flex items-center gap-2 mb-3">
+                                            <div className="bg-sky-500 text-white px-3 py-1 rounded-full text-sm font-bold">第1週</div>
+                                            {weeklyGoals.week1.goals.every(g => g.completed) && (
+                                                <span className="text-green-600 text-sm font-medium">✓ 完了！</span>
+                                            )}
+                                        </div>
+                                        <div className="space-y-3 pl-4">
+                                            {weeklyGoals.week1.goals.map(goal => (
+                                                <div key={goal.id} className="flex items-center gap-3">
+                                                    <input 
+                                                        type="checkbox" 
+                                                        checked={goal.completed}
+                                                        onChange={() => toggleGoal('week1', goal.id)}
+                                                        className="w-5 h-5 cursor-pointer" 
+                                                    />
+                                                    <span className={`text-gray-700 ${goal.completed ? 'line-through text-gray-400' : ''}`}>
+                                                        {goal.text}
+                                                    </span>
+                                                    {goal.completed && <span className="ml-auto text-green-600 font-medium">達成！</span>}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="mb-6">
+                                        <div className="flex items-center gap-2 mb-3">
+                                            <div className={`px-3 py-1 rounded-full text-sm font-bold ${
+                                                weeklyGoals.week2.unlocked 
+                                                    ? 'bg-purple-500 text-white' 
+                                                    : 'bg-gray-300 text-gray-500'
+                                            }`}>
+                                                第2週 {!weeklyGoals.week2.unlocked && '🔒'}
+                                            </div>
+                                            {weeklyGoals.week2.unlocked && weeklyGoals.week2.goals.every(g => g.completed) && (
+                                                <span className="text-green-600 text-sm font-medium">✓ 完了！</span>
+                                            )}
+                                        </div>
+                                        {weeklyGoals.week2.unlocked ? (
+                                            <div className="space-y-3 pl-4">
+                                                {weeklyGoals.week2.goals.map(goal => (
+                                                    <div key={goal.id} className="flex items-center gap-3">
+                                                        <input 
+                                                            type="checkbox" 
+                                                            checked={goal.completed}
+                                                            onChange={() => toggleGoal('week2', goal.id)}
+                                                            className="w-5 h-5 cursor-pointer" 
+                                                        />
+                                                        <span className={`text-gray-700 ${goal.completed ? 'line-through text-gray-400' : ''}`}>
+                                                            {goal.text}
+                                                        </span>
+                                                        {goal.completed && <span className="ml-auto text-green-600 font-medium">達成！</span>}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <p className="text-sm text-gray-500 pl-4">第1週の目標を全て達成するとアンロックされます</p>
+                                        )}
+                                    </div>
+
+                                    <div className="mb-4">
+                                        <div className="flex items-center gap-2 mb-3">
+                                            <div className={`px-3 py-1 rounded-full text-sm font-bold ${
+                                                weeklyGoals.week3.unlocked 
+                                                    ? 'bg-pink-500 text-white' 
+                                                    : 'bg-gray-300 text-gray-500'
+                                            }`}>
+                                                第3週 {!weeklyGoals.week3.unlocked && '🔒'}
+                                            </div>
+                                            {weeklyGoals.week3.unlocked && weeklyGoals.week3.goals.every(g => g.completed) && (
+                                                <span className="text-green-600 text-sm font-medium">✓ 完了！</span>
+                                            )}
+                                        </div>
+                                        {weeklyGoals.week3.unlocked ? (
+                                            <div className="space-y-3 pl-4">
+                                                {weeklyGoals.week3.goals.map(goal => (
+                                                    <div key={goal.id} className="flex items-center gap-3">
+                                                        <input 
+                                                            type="checkbox" 
+                                                            checked={goal.completed}
+                                                            onChange={() => toggleGoal('week3', goal.id)}
+                                                            className="w-5 h-5 cursor-pointer" 
+                                                        />
+                                                        <span className={`text-gray-700 ${goal.completed ? 'line-through text-gray-400' : ''}`}>
+                                                            {goal.text}
+                                                        </span>
+                                                        {goal.completed && <span className="ml-auto text-green-600 font-medium">達成！</span>}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <p className="text-sm text-gray-500 pl-4">第2週の目標を全て達成するとアンロックされます</p>
+                                        )}
+                                    </div>
+
+                                    <div className="mt-4 p-4 bg-sky-50 rounded-lg">
+                                        <p className="text-sm text-sky-800">
+                                            💡 休む時間も大切です。次は小さなタスクから始めましょう。
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="bg-gradient-to-br from-sky-400 to-blue-500 rounded-xl p-4 sm:p-6 text-white shadow-lg">
+                                    <h3 className="font-bold text-base sm:text-lg mb-3 flex items-center gap-2">
+                                        <Award />
+                                        あなたの隠れた才能
+                                    </h3>
+                                    
+                                    {!talentQuestions.answered ? (
+                                        <div>
+                                            <p className="mb-4 text-sky-100">いくつかの質問に答えて、あなたの強みを見つけましょう</p>
+                                            <div className="bg-white/10 rounded-lg p-4 mb-4">
+                                                <label className="block text-sm font-medium mb-2">1. ニート期間によくしていたことは？</label>
+                                                <select 
+                                                    id="hobby"
+                                                    className="w-full bg-white/20 border border-white/30 rounded px-3 py-2 text-white"
+                                                    onChange={(e) => {
+                                                        const hobby = e.target.value;
+                                                        if (hobby) {
+                                                            document.getElementById('skill').focus();
+                                                        }
+                                                    }}
+                                                >
+                                                    <option value="">選択してください</option>
+                                                    <option value="game">ゲーム</option>
+                                                    <option value="anime">アニメ・漫画</option>
+                                                    <option value="music">音楽鑑賞・DTM</option>
+                                                    <option value="reading">ネットサーフィン・読書</option>
+                                                </select>
+                                            </div>
+                                            <div className="bg-white/10 rounded-lg p-4 mb-4">
+                                                <label className="block text-sm font-medium mb-2">2. PCで自信があることは？</label>
+                                                <select 
+                                                    id="skill"
+                                                    className="w-full bg-white/20 border border-white/30 rounded px-3 py-2 text-white"
+                                                    onChange={(e) => {
+                                                        const skill = e.target.value;
+                                                        if (skill) {
+                                                            document.getElementById('strength').focus();
+                                                        }
+                                                    }}
+                                                >
+                                                    <option value="">選択してください</option>
+                                                    <option value="typing">タイピング</option>
+                                                    <option value="research">ネット検索</option>
+                                                    <option value="design">画像加工</option>
+                                                    <option value="none">特にない</option>
+                                                </select>
+                                            </div>
+                                            <div className="bg-white/10 rounded-lg p-4 mb-4">
+                                                <label className="block text-sm font-medium mb-2">3. あなたの性格は？</label>
+                                                <select 
+                                                    id="strength"
+                                                    className="w-full bg-white/20 border border-white/30 rounded px-3 py-2 text-white"
+                                                >
+                                                    <option value="">選択してください</option>
+                                                    <option value="focus">集中して黙々と作業するのが好き</option>
+                                                    <option value="detail">細かいことに気づく・丁寧</option>
+                                                    <option value="creative">新しいことを考えるのが好き</option>
+                                                </select>
+                                            </div>
+                                            <button
+                                                className="w-full bg-white text-sky-600 font-bold py-3 rounded-lg hover:bg-sky-50 transition"
+                                                onClick={() => {
+                                                    const hobby = document.getElementById('hobby').value;
+                                                    const skill = document.getElementById('skill').value;
+                                                    const strength = document.getElementById('strength').value;
+                                                    if (hobby && skill && strength) {
+                                                        handleTalentAnswers({ hobby, skill, strength });
+                                                    } else {
+                                                        alert('全ての質問に答えてください');
+                                                    }
+                                                }}
+                                            >
+                                                診断する
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <div>
+                                            <p className="mb-4 text-sky-100">ニート期間に培ったあなたのスキルを仕事に活かしましょう</p>
+                                            <div className="space-y-3">
+                                                {calculateTalents(talentQuestions.answers).map((talent, idx) => (
+                                                    <div key={idx} className="bg-white/20 rounded-lg p-3">
+                                                        <div className="font-medium mb-1">{talent.icon} {talent.skill} → {talent.strength}</div>
+                                                        <div className="text-sm text-purple-100">{talent.jobs}</div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                            <button
+                                                className="w-full mt-4 bg-white/30 text-white font-medium py-2 rounded-lg hover:bg-white/40 transition text-sm"
+                                                onClick={() => setTalentQuestions({ answered: false, answers: {} })}
+                                            >
+                                                もう一度診断する
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="bg-white rounded-xl p-4 sm:p-6 shadow">
+                                    <h3 className="font-bold text-base sm:text-lg mb-4">獲得した実績</h3>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        {userProgress.achievements.map((achievement, idx) => (
+                                            <div 
+                                                key={idx} 
+                                                className={`border-2 border-sky-200 rounded-lg p-3 text-center cursor-pointer transition ${
+                                                    revealedAchievements.includes(idx) ? '' : 'opacity-50 hover:opacity-70'
+                                                }`}
+                                                onClick={() => revealAchievement(idx)}
+                                            >
+                                                <div className="text-3xl mb-2">
+                                                    {revealedAchievements.includes(idx) ? '🏆' : '❓'}
+                                                </div>
+                                                <div className="text-sm font-medium text-gray-700">
+                                                    {revealedAchievements.includes(idx) ? achievement : 'クリックして確認'}
+                                                </div>
+                                            </div>
+                                        ))}
+                                        <div className="border-2 border-dashed border-gray-300 rounded-lg p-3 text-center opacity-50">
+                                            <div className="text-3xl mb-2">🔒</div>
+                                            <div className="text-sm text-gray-500">次の実績</div>
+                                        </div>
+                                    </div>
+                                    {revealedAchievements.length < userProgress.achievements.length && (
+                                        <p className="text-xs text-gray-500 mt-3 text-center">
+                                            💡 実績をクリックして内容を確認しよう
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'voices' && (
+                            <div className="space-y-3 sm:space-y-4">
+                                {!selectedVoice ? (
+                                    <>
+                                        <div className="bg-white rounded-xl p-3 sm:p-4 mb-3 sm:mb-4 shadow">
+                                            <p className="text-sm text-gray-700">
+                                                <Heart className="inline text-red-500" size={16} /> 同じ経験をした先輩たちのリアルな声を聞いてみましょう
+                                            </p>
+                                        </div>
+                                        {voices.map(voice => (
+                                            <div
+                                                key={voice.id}
+                                                className="bg-white rounded-xl p-3 sm:p-5 shadow hover:shadow-lg transition"
+                                            >
+                                                <div className="flex gap-3 sm:gap-4">
+                                                    <div className="text-3xl sm:text-5xl flex-shrink-0">{voice.thumbnail}</div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <h3 className="font-bold text-sm sm:text-base text-gray-800 mb-1">{voice.theme}</h3>
+                                                        <p className="text-xs sm:text-sm text-gray-600 mb-2">{voice.name}</p>
+                                                        <p className="text-xs sm:text-sm text-gray-700 mb-3 line-clamp-2">{voice.preview}</p>
+                                                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+                                                            <span className="text-xs text-gray-500 flex items-center gap-1">
+                                                                <Clock size={12} />
+                                                                {voice.duration}
+                                                            </span>
+                                                            <button 
+                                                                onClick={() => setSelectedVoice(voice)}
+                                                                className="bg-gradient-to-r from-sky-500 to-blue-600 text-white px-4 py-2 rounded-xl text-sm font-black flex items-center justify-center gap-2 hover:from-sky-600 hover:to-blue-700 transition-all w-full sm:w-auto shadow-lg hover:shadow-xl hover:scale-105"
+                                                            >
+                                                                <Play size={16} />
+                                                                視聴する
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </>
+                                ) : (
+                                    <div className="bg-white rounded-xl shadow overflow-hidden">
+                                        <div className="relative bg-gradient-to-br from-sky-700 to-blue-900 aspect-video flex items-center justify-center">
+                                            <div className="text-center text-white">
+                                                <div className="text-6xl mb-4">{selectedVoice.thumbnail}</div>
+                                                <h2 className="text-2xl font-bold mb-2">{selectedVoice.theme}</h2>
+                                                <p className="text-sky-200 mb-4">{selectedVoice.name}</p>
+                                                <div className="flex items-center justify-center gap-2 text-sm">
+                                                    <Clock size={16} />
+                                                    {selectedVoice.duration}
+                                                </div>
+                                            </div>
+                                            
+                                            <div className="absolute bottom-0 left-0 right-0 bg-black/30 p-4">
+                                                <div className="bg-gray-600 h-1 rounded-full mb-2">
+                                                    <div className="bg-sky-400 h-1 rounded-full w-0 animate-progress"></div>
+                                                </div>
+                                                <div className="flex items-center justify-between text-white text-xs">
+                                                    <span>0:00</span>
+                                                    <span>{selectedVoice.duration}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="p-4 sm:p-6">
+                                            <button 
+                                                onClick={() => setSelectedVoice(null)}
+                                                className="flex items-center gap-2 bg-sky-100 text-sky-700 hover:bg-sky-200 px-4 py-2 rounded-lg text-sm font-bold mb-4 transition shadow-sm w-full sm:w-auto justify-center sm:justify-start"
+                                            >
+                                                <span className="text-lg">←</span> 一覧に戻る
+                                            </button>
+                                            
+                                            <h3 className="font-bold text-lg mb-4">動画の内容</h3>
+                                            
+                                            {selectedVoice.id === 1 && (
+                                                <div className="space-y-4 text-gray-700">
+                                                    <div className="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
+                                                        <p className="font-medium text-purple-900 mb-2">【0:00-0:30】自己紹介</p>
+                                                        <p className="text-sm">こんにちは、田中です。私は3年間ニート生活をしていました。最初は本当に怖くて、外に出ることすら躊躇していました。</p>
+                                                    </div>
+                                                    <div className="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                                                        <p className="font-medium text-blue-900 mb-2">【0:30-1:00】初めての応募</p>
+                                                        <p className="text-sm">最初に応募したのは、完全在宅でテキストチャットだけで完結する仕事でした。応募ボタンを押す時、手が震えていたのを覚えています。でも、「テキストだけなら顔を見られない」と思って、勇気を出しました。</p>
+                                                    </div>
+                                                    <div className="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                                                        <p className="font-medium text-green-900 mb-2">【1:00-1:30】アドバイス</p>
+                                                        <p className="text-sm">大切なのは、「完璧じゃなくていい」ということです。最初は小さなタスクから始めて、少しずつ自信をつけていきましょう。今では月に10万円以上稼げるようになりました。あなたも絶対できます！</p>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {selectedVoice.id === 2 && (
+                                                <div className="space-y-4 text-gray-700">
+                                                    <div className="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
+                                                        <p className="font-medium text-purple-900 mb-2">【0:00-0:40】仕事が辛くなった時</p>
+                                                        <p className="text-sm">正直、最初の頃は何度も辛くなって、「やっぱり自分には無理だ」と思いました。締め切りに追われたり、クライアントとのやり取りで緊張したり...</p>
+                                                    </div>
+                                                    <div className="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                                                        <p className="font-medium text-blue-900 mb-2">【0:40-1:20】対処法</p>
+                                                        <p className="text-sm">そんな時は、無理せず休むことにしました。「今日は休む日」と決めて、好きなことをする。罪悪感を持たないことが大事です。焦らず、自分のペースで続けることで、少しずつ慣れていきました。</p>
+                                                    </div>
+                                                    <div className="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                                                        <p className="font-medium text-green-900 mb-2">【1:20-2:00】今の状況</p>
+                                                        <p className="text-sm">今では、適度に休憩を取りながら安定して働けています。完璧を目指さず、「できる範囲でやる」というマインドが一番大切だと学びました。</p>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {selectedVoice.id === 3 && (
+                                                <div className="space-y-4 text-gray-700">
+                                                    <div className="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
+                                                        <p className="font-medium text-purple-900 mb-2">【0:00-0:35】ゲーム好きだった頃</p>
+                                                        <p className="text-sm">ニート時代、1日10時間以上ゲームをしていました。親には「時間の無駄」と言われ続けていましたが、今思えばこれが私の強みになりました。</p>
+                                                    </div>
+                                                    <div className="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                                                        <p className="font-medium text-blue-900 mb-2">【0:35-1:10】仕事に繋がった瞬間</p>
+                                                        <p className="text-sm">ある日、ゲーム攻略記事のライター募集を見つけました。「これなら自分にもできるかも」と思って応募したところ、採用されました。好きなことを仕事にできるなんて、思ってもみませんでした。</p>
+                                                    </div>
+                                                    <div className="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                                                        <p className="font-medium text-green-900 mb-2">【1:10-1:45】メッセージ</p>
+                                                        <p className="text-sm">無駄だと思っていた時間も、実は価値があったんです。あなたが好きでやってきたこと、それが必ず誰かの役に立ちます。自信を持ってください！</p>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {selectedVoice.id === 4 && (
+                                                <div className="space-y-4 text-gray-700">
+                                                    <p className="text-sm bg-yellow-50 p-3 rounded">この動画は長編です（約1時間）。じっくり時間をかけて視聴してください。</p>
+                                                    <div className="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
+                                                        <p className="font-medium text-purple-900 mb-2">【0:00-10:00】引きこもり生活の始まり</p>
+                                                        <p className="text-sm">就活に失敗してから、外に出られなくなりました。最初は1週間だけのつもりが、気づけば5年が経っていました...</p>
+                                                    </div>
+                                                    <div className="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                                                        <p className="font-medium text-blue-900 mb-2">【10:00-30:00】転機となった出来事</p>
+                                                        <p className="text-sm">ある日、偶然見つけたこのアプリで「面接なし・完全在宅」の仕事を発見。これなら自分にもできるかもと思い、勇気を出して応募しました。</p>
+                                                    </div>
+                                                    <div className="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                                                        <p className="font-medium text-green-900 mb-2">【30:00-58:30】今の生活と未来への希望</p>
+                                                        <p className="text-sm">今では月10万円を安定して稼げるようになり、親との関係も改善。これから社会復帰を目指している方へのメッセージも...</p>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {selectedVoice.id === 5 && (
+                                                <div className="space-y-4 text-gray-700">
+                                                    <div className="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
+                                                        <p className="font-medium text-purple-900 mb-2">【0:00-3:00】親との関係が最悪だった頃</p>
+                                                        <p className="text-sm">「働いてないお前は価値がない」「いつまで甘えてるんだ」毎日言われ続けて、自己肯定感がどんどん下がっていきました。</p>
+                                                    </div>
+                                                    <div className="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                                                        <p className="font-medium text-blue-900 mb-2">【3:00-8:00】初めて稼いだ1000円</p>
+                                                        <p className="text-sm">データ入力で初めて1000円稼いだ時、親に見せました。その時の親の表情は今でも忘れられません。</p>
+                                                    </div>
+                                                    <div className="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                                                        <p className="font-medium text-green-900 mb-2">【8:00-12:45】関係が変わった瞬間</p>
+                                                        <p className="text-sm">月5万円稼げるようになった頃、親から「頑張ってるな」と初めて褒められました。小さな一歩でも、確実に前に進んでいる証拠です。</p>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {selectedVoice.id === 6 && (
+                                                <div className="space-y-4 text-gray-700">
+                                                    <p className="text-sm bg-yellow-50 p-3 rounded">この動画では具体的な稼ぎ方を詳しく解説しています（約35分）。</p>
+                                                    <div className="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
+                                                        <p className="font-medium text-purple-900 mb-2">【0:00-5:00】完全在宅ワークを選んだ理由</p>
+                                                        <p className="text-sm">外に出るのが怖かった。人と会うのが怖かった。だから完全在宅の仕事だけを探しました。</p>
+                                                    </div>
+                                                    <div className="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                                                        <p className="font-medium text-blue-900 mb-2">【5:00-20:00】月15万円稼ぐための具体的な方法</p>
+                                                        <p className="text-sm">データ入力、ライティング、チャットサポート。複数の仕事を組み合わせることで収入を安定させる方法を全て公開します。</p>
+                                                    </div>
+                                                    <div className="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                                                        <p className="font-medium text-green-900 mb-2">【20:00-35:20】おすすめの仕事と避けるべき仕事</p>
+                                                        <p className="text-sm">初心者が最初に選ぶべき仕事、慣れてきたらチャレンジしたい仕事、避けた方がいい仕事を詳しく解説します。</p>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {selectedVoice.id === 7 && (
+                                                <div className="space-y-4 text-gray-700">
+                                                    <div className="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
+                                                        <p className="font-medium text-purple-900 mb-2">【0:00-2:00】面接が怖い理由</p>
+                                                        <p className="text-sm">人前で話すのが苦手、緊張で頭が真っ白になる、何を聞かれるか不安...全部わかります。私もそうでした。</p>
+                                                    </div>
+                                                    <div className="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                                                        <p className="font-medium text-blue-900 mb-2">【2:00-5:30】AI面接の実態</p>
+                                                        <p className="text-sm">AIが質問してくれるので、人間のように威圧感がありません。何度でもやり直せるし、時間も自由に選べます。</p>
+                                                    </div>
+                                                    <div className="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                                                        <p className="font-medium text-green-900 mb-2">【5:30-8:15】実際にやってみた感想</p>
+                                                        <p className="text-sm">正直、最初は緊張しました。でも、AIは優しく待ってくれるし、落ち着いて答えられました。面接苦手な人には本当におすすめです。</p>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {selectedVoice.id === 8 && (
+                                                <div className="space-y-4 text-gray-700">
+                                                    <div className="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
+                                                        <p className="font-medium text-purple-900 mb-2">【0:00-5:00】アニメオタクだった自分</p>
+                                                        <p className="text-sm">深夜アニメを毎日10本以上見て、漫画も読み漁る日々。親には「そんなことしてないで働け」と言われ続けました。</p>
+                                                    </div>
+                                                    <div className="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                                                        <p className="font-medium text-blue-900 mb-2">【5:00-15:00】アニメレビューライターになるまで</p>
+                                                        <p className="text-sm">ある日、アニメレビュー記事のライター募集を発見。試しに応募したら採用され、好きなアニメについて書くだけで報酬がもらえる生活に。</p>
+                                                    </div>
+                                                    <div className="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                                                        <p className="font-medium text-green-900 mb-2">【15:00-22:30】オタク趣味が武器になった</p>
+                                                        <p className="text-sm">今では月8万円以上稼いでいます。「無駄な時間」だと思っていた趣味が、実は誰かの役に立つスキルだったんです。</p>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {selectedVoice.id === 9 && (
+                                                <div className="space-y-4 text-gray-700">
+                                                    <div className="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
+                                                        <p className="font-medium text-purple-900 mb-2">【0:00-3:00】メンタル不調との付き合い</p>
+                                                        <p className="text-sm">パニック障害と診断され、週1回メンタルクリニックに通っています。それでも働けるようになった経緯をお話しします。</p>
+                                                    </div>
+                                                    <div className="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                                                        <p className="font-medium text-blue-900 mb-2">【3:00-10:00】無理なく働くための工夫</p>
+                                                        <p className="text-sm">調子が悪い日は休む、短時間の仕事を選ぶ、完全在宅を基本にする。自分に合った働き方を見つけることが大切です。</p>
+                                                    </div>
+                                                    <div className="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                                                        <p className="font-medium text-green-900 mb-2">【10:00-15:40】同じ悩みを持つ方へ</p>
+                                                        <p className="text-sm">完璧を目指さなくていい。できる範囲で、自分のペースで。それでも前に進んでいます。一緒に頑張りましょう。</p>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {selectedVoice.id === 10 && (
+                                                <div className="space-y-4 text-gray-700">
+                                                    <p className="text-sm bg-yellow-50 p-3 rounded">30代からの社会復帰について、じっくり語ります（約42分）。</p>
+                                                    <div className="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
+                                                        <p className="font-medium text-purple-900 mb-2">【0:00-10:00】33歳、何もない自分</p>
+                                                        <p className="text-sm">職歴なし、資格なし、スキルなし。20代を全てニートで過ごし、30代になっても何も変わらない日々。焦りと絶望感に押しつぶされそうでした。</p>
+                                                    </div>
+                                                    <div className="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                                                        <p className="font-medium text-blue-900 mb-2">【10:00-25:00】初めての仕事、初めての収入</p>
+                                                        <p className="text-sm">データ入力から始めた社会復帰。最初は時給換算で300円くらいでしたが、それでも嬉しかった。少しずつスキルを身につけて...</p>
+                                                    </div>
+                                                    <div className="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                                                        <p className="font-medium text-green-900 mb-2">【25:00-42:15】今の生活と、遅すぎることはない</p>
+                                                        <p className="text-sm">36歳の今、月12万円稼げるようになりました。遅すぎることなんてない。今日が人生で一番若い日です。一歩踏み出す勇気を。</p>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {activeTab === 'community' && (
+                            <div className="space-y-3 sm:space-y-4">
+                                {!selectedCommunity ? (
+                                    <>
+                                        <div className="bg-white rounded-xl p-3 sm:p-4 shadow">
+                                            <p className="text-sm text-gray-700 mb-2">
+                                                🌟 匿名で参加できる趣味のコミュニティです
+                                            </p>
+                                            <p className="text-xs text-gray-500">
+                                                見るだけ参加もOK。仕事の話は強制ではありません。
+                                            </p>
+                                        </div>
+                                        {communities.map((community, idx) => (
+                                            <div
+                                                key={idx}
+                                                className="bg-white rounded-xl p-3 sm:p-5 shadow hover:shadow-lg transition"
+                                            >
+                                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="text-2xl sm:text-3xl">{community.icon}</div>
+                                                        <div>
+                                                            <h3 className="font-bold text-sm sm:text-base text-gray-800">{community.name}</h3>
+                                                            <p className="text-xs sm:text-sm text-gray-500">{community.members}人が参加中</p>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex sm:flex-col items-center sm:items-end gap-2 justify-between sm:justify-start w-full sm:w-auto">
+                                                        <div className="text-xs text-green-600">● {community.lastActive}</div>
+                                                        <button 
+                                                            onClick={() => setSelectedCommunity(community)}
+                                                            className="bg-gradient-to-r from-sky-500 to-blue-600 text-white px-4 py-2 rounded-xl text-sm font-black hover:from-sky-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl hover:scale-105"
+                                                        >
+                                                            参加する
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </>
+                                ) : (
+                                    <div className="bg-white rounded-xl shadow">
+                                        <div className="border-b p-3 sm:p-4 flex items-center justify-between">
+                                            <div className="flex items-center gap-2 sm:gap-3">
+                                                <div className="text-2xl sm:text-3xl">{selectedCommunity.icon}</div>
+                                                <div>
+                                                    <h3 className="font-bold text-sm sm:text-base text-gray-800">{selectedCommunity.name}</h3>
+                                                    <p className="text-xs text-gray-500">{selectedCommunity.members}人がオンライン</p>
+                                                </div>
+                                            </div>
+                                            <button 
+                                                onClick={() => setSelectedCommunity(null)}
+                                                className="flex items-center gap-2 bg-sky-100 text-sky-700 hover:bg-sky-200 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition shadow-sm"
+                                            >
+                                                <span className="text-lg">←</span> 戻る
+                                            </button>
+                                        </div>
+
+                                        <div className="p-3 sm:p-4 space-y-3 sm:space-y-4 max-h-96 overflow-y-auto">
+                                            {selectedCommunity.messages.map((msg, idx) => (
+                                                <div key={idx} className="flex gap-3">
+                                                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-purple-400 flex items-center justify-center text-white font-bold flex-shrink-0">
+                                                        {msg.user.slice(-2)}
+                                                    </div>
+                                                    <div className="flex-1">
+                                                        <div className="flex items-center gap-2 mb-1">
+                                                            <span className="font-semibold text-sm text-gray-800">{msg.user}</span>
+                                                            <span className="text-xs text-gray-500">{msg.time}</span>
+                                                        </div>
+                                                        <p className="text-sm text-gray-700 bg-gray-50 rounded-lg p-3">
+                                                            {msg.text}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        <div className="border-t p-3 sm:p-4">
+                                            <div className="flex gap-2">
+                                                <input 
+                                                    type="text" 
+                                                    placeholder="メッセージを入力（見るだけでもOK）" 
+                                                    className="flex-1 border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400"
+                                                />
+                                                <button className="bg-gradient-to-r from-sky-500 to-blue-600 text-white px-6 py-2 rounded-xl text-sm font-black hover:from-sky-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl hover:scale-105">
+                                                    送信
+                                                </button>
+                                            </div>
+                                            <p className="text-xs text-gray-500 mt-2">
+                                                💡 発言しなくても大丈夫。読むだけでも参加しています。
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </main>
+
+                    <footer className="mt-12 pb-8 text-center">
+                        <div className="bg-gradient-to-r from-sky-400 to-blue-500 bg-clip-text text-transparent font-bold text-sm">
+                            <p>✨ あなたのペースで大丈夫。焦らず、少しずつ。✨</p>
+                        </div>
+                    </footer>
+                    </div>
+                </div>
+            );
+        };
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
