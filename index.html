@@ -123,7 +123,6 @@
             });
             const [userProgress, setUserProgress] = useState({
                 completedTasks: 0,
-                totalEarnings: 0,
                 currentLevel: 1,
                 currentExp: 0,
                 expToNextLevel: 3,
@@ -134,6 +133,10 @@
                 answers: {}
             });
             const [revealedAchievements, setRevealedAchievements] = useState([]);
+            const [videoPlaying, setVideoPlaying] = useState(false);
+            const [showSubtitles, setShowSubtitles] = useState(true);
+            const [userMessages, setUserMessages] = useState([]);
+            const [messageInput, setMessageInput] = useState('');
 
             const toggleGoal = (week, goalId) => {
                 setWeeklyGoals(prev => {
@@ -163,7 +166,6 @@
                                 return {
                                     ...prevProgress,
                                     completedTasks: prevProgress.completedTasks + 1,
-                                    totalEarnings: prevProgress.totalEarnings + 500,
                                     currentLevel: newLevel,
                                     currentExp: 0,
                                     expToNextLevel: newExpToNext,
@@ -174,7 +176,6 @@
                                 return {
                                     ...prevProgress,
                                     completedTasks: prevProgress.completedTasks + 1,
-                                    totalEarnings: prevProgress.totalEarnings + 500,
                                     currentExp: newExp
                                 };
                             }
@@ -184,7 +185,6 @@
                         setUserProgress(prevProgress => ({
                             ...prevProgress,
                             completedTasks: Math.max(0, prevProgress.completedTasks - 1),
-                            totalEarnings: Math.max(0, prevProgress.totalEarnings - 500),
                             currentExp: Math.max(0, prevProgress.currentExp - 1)
                         }));
                     }
@@ -310,328 +310,362 @@
                     id: 1,
                     title: 'データ入力（ウォーミングアップタスク）',
                     category: 'データ入力',
-                    reward: 1000,
+                    reward: 1300,
                     duration: '1時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: 'あなたの初めての成功体験：簡単なExcelデータ入力作業です。',
-                    requirements: '特別なスキルは不要です'
+                    requirements: '特別なスキルは不要です',
+                    requiredAchievements: []
                 },
                 {
                     id: 2,
                     title: 'アンケート回答・リサーチ補助',
                     category: 'リサーチ',
-                    reward: 1500,
+                    reward: 1950,
                     duration: '1.5時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: '製品に関するアンケート回答とまとめ作業',
-                    requirements: 'ネット検索ができればOK'
+                    requirements: 'ネット検索ができればOK',
+                    requiredAchievements: []
                 },
                 {
                     id: 3,
                     title: 'ゲーム攻略記事の作成',
                     category: 'ライティング',
-                    reward: 3000,
+                    reward: 3900,
                     duration: '3時間',
                     difficulty: '経験者向け',
                     remote: 'ほぼ在宅（月1回オンラインMTG）',
                     communication: 'テキストメイン、月1回MTG',
                     interview: 'AI人事面接あり',
                     description: 'あなたのゲーム経験を活かせる仕事です',
-                    requirements: 'ゲームプレイ経験、文章作成'
+                    requirements: 'ゲームプレイ経験、文章作成',
+                    requiredAchievements: ['レベル2達成']
                 },
                 {
                     id: 4,
                     title: 'SNS投稿画像の加工',
                     category: 'デザイン',
-                    reward: 2000,
+                    reward: 2600,
                     duration: '2時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: 'テンプレートを使った簡単な画像加工',
-                    requirements: '基本的なPC操作ができればOK'
+                    requirements: '基本的なPC操作ができればOK',
+                    requiredAchievements: []
                 },
                 {
                     id: 5,
                     title: '検品・梱包スタッフ',
                     category: '工場作業',
-                    reward: 3000,
+                    reward: 3900,
                     duration: '3時間',
                     difficulty: '初心者向け',
                     remote: '出勤必須',
                     communication: '会話ほぼなし',
                     interview: '面接なし',
                     description: '商品の検品と梱包作業。単純作業でコミュニケーション最小限。',
-                    requirements: '特別なスキル不要、丁寧な作業ができること'
+                    requirements: '特別なスキル不要、丁寧な作業ができること',
+                    requiredAchievements: ['レベル2達成']
                 },
                 {
                     id: 6,
                     title: 'コールセンター（チャットサポート）',
                     category: 'カスタマーサポート',
-                    reward: 4000,
+                    reward: 5200,
                     duration: '4時間',
                     difficulty: '経験者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: 'AI人事面接あり',
                     description: 'お客様からの問い合わせにチャットで対応。電話対応なし。',
-                    requirements: 'タイピングスキル、丁寧な文章作成'
+                    requirements: 'タイピングスキル、丁寧な文章作成',
+                    requiredAchievements: ['レベル2達成']
                 },
                 {
                     id: 7,
                     title: 'Web記事の校正・チェック',
                     category: 'ライティング',
-                    reward: 2500,
+                    reward: 3300,
                     duration: '2.5時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: '記事の誤字脱字チェックと簡単な修正作業',
-                    requirements: '読解力、丁寧さ'
+                    requirements: '読解力、丁寧さ',
+                    requiredAchievements: []
                 },
                 {
                     id: 8,
                     title: 'YouTube動画の文字起こし',
                     category: 'データ入力',
-                    reward: 2000,
+                    reward: 2600,
                     duration: '2時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: '動画の音声を文字に起こす作業。自分のペースでOK',
-                    requirements: 'タイピングができればOK'
+                    requirements: 'タイピングができればOK',
+                    requiredAchievements: []
                 },
                 {
                     id: 9,
                     title: '商品レビューの収集・整理',
                     category: 'リサーチ',
-                    reward: 1800,
+                    reward: 2600,
                     duration: '2時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: 'ECサイトのレビューを集めてExcelにまとめる',
-                    requirements: 'コピー&ペーストができればOK'
+                    requirements: 'コピー&ペーストができればOK',
+                    requiredAchievements: []
                 },
                 {
                     id: 10,
                     title: 'アニメ・漫画のレビュー記事作成',
                     category: 'ライティング',
-                    reward: 3500,
+                    reward: 3900,
                     duration: '3時間',
                     difficulty: '経験者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: 'AI人事面接あり',
                     description: '好きなアニメや漫画について書く仕事',
-                    requirements: 'アニメ・漫画好き、文章作成'
+                    requirements: 'アニメ・漫画好き、文章作成',
+                    requiredAchievements: ['レベル2達成']
                 },
                 {
                     id: 11,
                     title: 'イラスト素材の整理・タグ付け',
                     category: 'デザイン',
-                    reward: 1600,
+                    reward: 2600,
                     duration: '2時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: '素材サイトのイラストにタグを付ける簡単な作業',
-                    requirements: 'PCの基本操作ができればOK'
+                    requirements: 'PCの基本操作ができればOK',
+                    requiredAchievements: []
                 },
                 {
                     id: 12,
                     title: 'ECサイトの商品画像登録',
                     category: 'データ入力',
-                    reward: 2200,
+                    reward: 2600,
                     duration: '2時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: '商品画像と説明文をシステムに登録',
-                    requirements: '丁寧な作業ができること'
+                    requirements: '丁寧な作業ができること',
+                    requiredAchievements: []
                 },
                 {
                     id: 13,
                     title: 'SNS投稿の予約設定',
                     category: 'その他',
-                    reward: 1500,
+                    reward: 1950,
                     duration: '1.5時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: '企業SNSの投稿を予約ツールで設定',
-                    requirements: 'SNSの基本操作ができればOK'
+                    requirements: 'SNSの基本操作ができればOK',
+                    requiredAchievements: []
                 },
                 {
                     id: 14,
                     title: 'ブログ記事の画像選定',
                     category: 'デザイン',
-                    reward: 1700,
+                    reward: 1950,
                     duration: '1.5時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: '記事に合う画像を無料素材サイトから探す',
-                    requirements: 'センスがあればより良い（必須ではない）'
+                    requirements: 'センスがあればより良い（必須ではない）',
+                    requiredAchievements: []
                 },
                 {
                     id: 15,
                     title: '音楽プレイリストの作成',
                     category: 'その他',
-                    reward: 2000,
+                    reward: 2600,
                     duration: '2時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: 'テーマに合った音楽プレイリストを作成',
-                    requirements: '音楽が好きであればOK'
+                    requirements: '音楽が好きであればOK',
+                    requiredAchievements: []
                 },
                 {
                     id: 16,
                     title: '在庫管理データの更新',
                     category: 'データ入力',
-                    reward: 2400,
+                    reward: 3250,
                     duration: '2.5時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: '倉庫の在庫数をExcelに入力・更新',
-                    requirements: '正確な入力ができること'
+                    requirements: '正確な入力ができること',
+                    requiredAchievements: []
                 },
                 {
                     id: 17,
                     title: '商品説明文のリライト',
                     category: 'ライティング',
-                    reward: 3200,
+                    reward: 3900,
                     duration: '3時間',
                     difficulty: '経験者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: 'AI人事面接あり',
                     description: '既存の商品説明を魅力的に書き直す',
-                    requirements: '文章作成スキル'
+                    requirements: '文章作成スキル',
+                    requiredAchievements: ['レベル2達成']
                 },
                 {
                     id: 18,
                     title: 'メール対応（定型文使用）',
                     category: 'カスタマーサポート',
-                    reward: 2800,
+                    reward: 3900,
                     duration: '3時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: '定型文を使ったメール返信業務',
-                    requirements: '丁寧な対応ができること'
+                    requirements: '丁寧な対応ができること',
+                    requiredAchievements: ['レベル2達成']
                 },
                 {
                     id: 19,
                     title: 'PDF資料のテキスト化',
                     category: 'データ入力',
-                    reward: 2100,
+                    reward: 2600,
                     duration: '2時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: 'PDF資料をWordやテキストに変換',
-                    requirements: 'タイピングができればOK'
+                    requirements: 'タイピングができればOK',
+                    requiredAchievements: []
                 },
                 {
                     id: 20,
                     title: 'アプリのバグ報告・テスト',
                     category: 'その他',
-                    reward: 2600,
+                    reward: 3250,
                     duration: '2.5時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: 'アプリを使ってバグを見つけて報告',
-                    requirements: 'スマホ操作ができればOK'
+                    requirements: 'スマホ操作ができればOK',
+                    requiredAchievements: []
                 },
                 {
                     id: 21,
                     title: '倉庫内軽作業（仕分け）',
                     category: '工場作業',
-                    reward: 3500,
+                    reward: 3900,
                     duration: '3時間',
                     difficulty: '初心者向け',
                     remote: '出勤必須',
                     communication: '会話ほぼなし',
                     interview: '面接なし',
                     description: '商品を指定場所に運ぶ単純作業',
-                    requirements: '体力がある方'
+                    requirements: '体力がある方',
+                    requiredAchievements: ['レベル2達成']
                 },
                 {
                     id: 22,
                     title: '清掃スタッフ（早朝・深夜）',
                     category: '清掃',
-                    reward: 4000,
+                    reward: 3900,
                     duration: '3時間',
                     difficulty: '初心者向け',
                     remote: '出勤必須',
                     communication: '会話ほぼなし',
                     interview: '面接なし',
                     description: 'オフィスや施設の清掃。人が少ない時間帯',
-                    requirements: '体力、丁寧な作業'
+                    requirements: '体力、丁寧な作業',
+                    requiredAchievements: ['レベル2達成']
                 },
                 {
                     id: 23,
                     title: 'ネットショップの在庫確認',
                     category: 'リサーチ',
-                    reward: 1900,
+                    reward: 2600,
                     duration: '2時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: '複数サイトで商品の在庫状況を確認',
-                    requirements: 'ネット検索ができればOK'
+                    requirements: 'ネット検索ができればOK',
+                    requiredAchievements: []
                 },
                 {
                     id: 24,
                     title: 'データベースの重複チェック',
                     category: 'データ入力',
-                    reward: 2300,
+                    reward: 3300,
                     duration: '2.5時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: 'Excel内の重複データを見つけて整理',
-                    requirements: 'Excel基本操作'
+                    requirements: 'Excel基本操作',
+                    requiredAchievements: []
                 },
                 {
                     id: 25,
                     title: 'テンプレートで名刺・チラシ作成',
                     category: 'デザイン',
-                    reward: 2700,
+                    reward: 3300,
                     duration: '2.5時間',
                     difficulty: '初心者向け',
                     remote: '完全在宅（オンラインMTGなし）',
                     communication: 'テキストチャットのみ',
                     interview: '面接なし',
                     description: 'テンプレートを使った名刺やチラシの作成',
-                    requirements: 'PCの基本操作ができればOK'
+                    requirements: 'PCの基本操作ができればOK',
+                    requiredAchievements: []
                 }
             ];
+
+            // 時給換算と最低賃金比較を計算する関数
+            const calculateWageInfo = (reward, duration) => {
+                const hours = parseFloat(duration);
+                const hourlyWage = Math.round(reward / hours);
+                const minWage = 1226;
+                const percentHigher = Math.round(((hourlyWage - minWage) / minWage) * 100);
+                return { hourlyWage, percentHigher };
+            };
 
             const filteredJobs = jobs.filter(job => {
                 if (searchKeyword && !job.title.toLowerCase().includes(searchKeyword.toLowerCase()) && 
@@ -877,7 +911,7 @@
                             <div className="flex justify-between items-center">
                                 <div className="flex-1">
                                     <h2 className="text-lg sm:text-xl font-bold mb-2">素晴らしい進歩です！</h2>
-                                    <p className="text-xs sm:text-sm text-sky-100">タスク: {userProgress.completedTasks}件 | 報酬: ¥{userProgress.totalEarnings.toLocaleString()}</p>
+                                    <p className="text-xs sm:text-sm text-sky-100">タスク: {userProgress.completedTasks}件</p>
                                 </div>
                                 <div className="text-center ml-3">
                                     <div className="text-2xl sm:text-3xl mb-1">⭐</div>
@@ -1075,6 +1109,12 @@
                                                             <Clock size={12} />
                                                             {job.duration}目安
                                                         </div>
+                                                        <div className="text-xs text-green-600 font-bold mt-1">
+                                                            時給約{calculateWageInfo(job.reward, job.duration).hourlyWage}円
+                                                        </div>
+                                                        <div className="text-xs text-blue-600 font-medium">
+                                                            最低賃金より{calculateWageInfo(job.reward, job.duration).percentHigher}%高い
+                                                        </div>
                                                     </div>
                                                 </div>
                                                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pt-3 border-t gap-2">
@@ -1082,13 +1122,22 @@
                                                         <MessageCircle size={14} className="sm:w-4 sm:h-4" />
                                                         {job.communication}
                                                     </div>
-                                                    <button 
-                                                        onClick={() => setSelectedJob(job)}
-                                                        className="text-white text-sm font-black flex items-center justify-center gap-1 hover:gap-2 transition-all bg-gradient-to-r from-sky-500 to-blue-600 px-4 py-2 rounded-xl hover:shadow-lg hover:scale-105"
-                                                    >
-                                                        詳細を見る
-                                                        <ChevronRight size={16} />
-                                                    </button>
+                                                    <div className="flex flex-col items-end gap-1">
+                                                        {job.requiredAchievements.length > 0 && !job.requiredAchievements.every(req => userProgress.achievements.includes(req)) && (
+                                                            <span className="text-xs text-orange-600 font-medium">🔒 実績が必要です</span>
+                                                        )}
+                                                        <button 
+                                                            onClick={() => setSelectedJob(job)}
+                                                            className={`text-sm font-black flex items-center justify-center gap-1 hover:gap-2 transition-all px-4 py-2 rounded-xl ${
+                                                                job.requiredAchievements.length > 0 && !job.requiredAchievements.every(req => userProgress.achievements.includes(req))
+                                                                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                                                    : 'text-white bg-gradient-to-r from-sky-500 to-blue-600 hover:shadow-lg hover:scale-105'
+                                                            }`}
+                                                        >
+                                                            詳細を見る
+                                                            <ChevronRight size={16} />
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             </div>
                                         ))
@@ -1176,7 +1225,19 @@
                                                     >
                                                         閉じる
                                                     </button>
-                                                    <button className="flex-1 bg-gradient-to-r from-sky-500 to-blue-600 text-white py-3 rounded-xl font-black hover:from-sky-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl hover:scale-105">
+                                                    <button 
+                                                        onClick={() => {
+                                                            const missingAchievements = selectedJob.requiredAchievements.filter(
+                                                                req => !userProgress.achievements.includes(req)
+                                                            );
+                                                            if (missingAchievements.length > 0) {
+                                                                alert('この仕事にはもう少し経験が必要です。\nまずは簡単な仕事から始めて、実績を積んでいきましょう。\nあなたのペースで大丈夫ですよ✨\n\n必要な実績: ' + missingAchievements.join(', '));
+                                                            } else {
+                                                                alert('応募ありがとうございます！');
+                                                            }
+                                                        }}
+                                                        className="flex-1 bg-gradient-to-r from-sky-500 to-blue-600 text-white py-3 rounded-xl font-black hover:from-sky-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl hover:scale-105"
+                                                    >
                                                         応募する
                                                     </button>
                                                 </div>
@@ -1479,10 +1540,24 @@
                                             
                                             <div className="absolute bottom-0 left-0 right-0 bg-black/30 p-4">
                                                 <div className="bg-gray-600 h-1 rounded-full mb-2">
-                                                    <div className="bg-sky-400 h-1 rounded-full w-0 animate-progress"></div>
+                                                    <div className="bg-sky-400 h-1 rounded-full w-0 animate-progress" style={{ animationPlayState: videoPlaying ? 'running' : 'paused' }}></div>
                                                 </div>
                                                 <div className="flex items-center justify-between text-white text-xs">
                                                     <span>0:00</span>
+                                                    <div className="flex gap-2">
+                                                        <button 
+                                                            onClick={() => setVideoPlaying(!videoPlaying)}
+                                                            className="bg-white/20 hover:bg-white/30 px-3 py-1 rounded text-sm font-medium transition"
+                                                        >
+                                                            {videoPlaying ? '⏸ 一時停止' : '▶ 再生'}
+                                                        </button>
+                                                        <button 
+                                                            onClick={() => setShowSubtitles(!showSubtitles)}
+                                                            className="bg-white/20 hover:bg-white/30 px-3 py-1 rounded text-sm font-medium transition"
+                                                        >
+                                                            {showSubtitles ? '字幕非表示' : '字幕表示'}
+                                                        </button>
+                                                    </div>
                                                     <span>{selectedVoice.duration}</span>
                                                 </div>
                                             </div>
@@ -1496,7 +1571,9 @@
                                                 <span className="text-lg">←</span> 一覧に戻る
                                             </button>
                                             
-                                            <h3 className="font-bold text-lg mb-4">動画の内容</h3>
+                                            {showSubtitles && (
+                                                <>
+                                                    <h3 className="font-bold text-lg mb-4">動画の内容</h3>
                                             
                                             {selectedVoice.id === 1 && (
                                                 <div className="space-y-4 text-gray-700">
@@ -1670,6 +1747,8 @@
                                                     </div>
                                                 </div>
                                             )}
+                                                </>
+                                            )}
                                         </div>
                                     </div>
                                 )}
@@ -1733,7 +1812,7 @@
                                         </div>
 
                                         <div className="p-3 sm:p-4 space-y-3 sm:space-y-4 max-h-96 overflow-y-auto">
-                                            {selectedCommunity.messages.map((msg, idx) => (
+                                            {[...selectedCommunity.messages, ...userMessages.filter(msg => msg.communityName === selectedCommunity.name)].map((msg, idx) => (
                                                 <div key={idx} className="flex gap-3">
                                                     <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-purple-400 flex items-center justify-center text-white font-bold flex-shrink-0">
                                                         {msg.user.slice(-2)}
@@ -1746,6 +1825,15 @@
                                                         <p className="text-sm text-gray-700 bg-gray-50 rounded-lg p-3">
                                                             {msg.text}
                                                         </p>
+                                                        {msg.reactions && (
+                                                            <div className="flex flex-wrap gap-2 mt-2">
+                                                                {msg.reactions.map((reaction, ridx) => (
+                                                                    <span key={ridx} className="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded-full">
+                                                                        {reaction}
+                                                                    </span>
+                                                                ))}
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 </div>
                                             ))}
@@ -1755,10 +1843,100 @@
                                             <div className="flex gap-2">
                                                 <input 
                                                     type="text" 
-                                                    placeholder="メッセージを入力（見るだけでもOK）" 
+                                                    placeholder="メッセージを入力（見るだけでもOK）"
+                                                    value={messageInput}
+                                                    onChange={(e) => setMessageInput(e.target.value)}
+                                                    onKeyPress={(e) => {
+                                                        if (e.key === 'Enter' && messageInput.trim()) {
+                                                            const newMessage = {
+                                                                user: `匿名ユーザー${Math.floor(Math.random() * 1000)}`,
+                                                                text: messageInput,
+                                                                time: 'ただ今',
+                                                                communityName: selectedCommunity.name,
+                                                                reactions: []
+                                                            };
+                                                            setUserMessages([...userMessages, newMessage]);
+                                                            setMessageInput('');
+                                                            
+                                                            // 自動反応を追加
+                                                            setTimeout(() => {
+                                                                const reactions = [
+                                                                    'いいね！👍',
+                                                                    'わかる！',
+                                                                    '応援してる！',
+                                                                    '一緒に頑張ろう！',
+                                                                    '素敵だね✨',
+                                                                    'その調子！',
+                                                                    'ナイス！',
+                                                                    '共感できる！'
+                                                                ];
+                                                                const selectedReactions = [];
+                                                                const numReactions = Math.floor(Math.random() * 3) + 2; // 2-4個の反応
+                                                                for (let i = 0; i < numReactions; i++) {
+                                                                    const reaction = reactions[Math.floor(Math.random() * reactions.length)];
+                                                                    if (!selectedReactions.includes(reaction)) {
+                                                                        selectedReactions.push(reaction);
+                                                                    }
+                                                                }
+                                                                setUserMessages(prev => {
+                                                                    const updated = [...prev];
+                                                                    const lastMsg = updated[updated.length - 1];
+                                                                    if (lastMsg && lastMsg.text === newMessage.text) {
+                                                                        lastMsg.reactions = selectedReactions;
+                                                                    }
+                                                                    return updated;
+                                                                });
+                                                            }, 2000 + Math.random() * 3000); // 2-5秒後
+                                                        }
+                                                    }}
                                                     className="flex-1 border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400"
                                                 />
-                                                <button className="bg-gradient-to-r from-sky-500 to-blue-600 text-white px-6 py-2 rounded-xl text-sm font-black hover:from-sky-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl hover:scale-105">
+                                                <button 
+                                                    onClick={() => {
+                                                        if (messageInput.trim()) {
+                                                            const newMessage = {
+                                                                user: `匿名ユーザー${Math.floor(Math.random() * 1000)}`,
+                                                                text: messageInput,
+                                                                time: 'ただ今',
+                                                                communityName: selectedCommunity.name,
+                                                                reactions: []
+                                                            };
+                                                            setUserMessages([...userMessages, newMessage]);
+                                                            setMessageInput('');
+                                                            
+                                                            // 自動反応を追加
+                                                            setTimeout(() => {
+                                                                const reactions = [
+                                                                    'いいね！👍',
+                                                                    'わかる！',
+                                                                    '応援してる！',
+                                                                    '一緒に頑張ろう！',
+                                                                    '素敵だね✨',
+                                                                    'その調子！',
+                                                                    'ナイス！',
+                                                                    '共感できる！'
+                                                                ];
+                                                                const selectedReactions = [];
+                                                                const numReactions = Math.floor(Math.random() * 3) + 2; // 2-4個の反応
+                                                                for (let i = 0; i < numReactions; i++) {
+                                                                    const reaction = reactions[Math.floor(Math.random() * reactions.length)];
+                                                                    if (!selectedReactions.includes(reaction)) {
+                                                                        selectedReactions.push(reaction);
+                                                                    }
+                                                                }
+                                                                setUserMessages(prev => {
+                                                                    const updated = [...prev];
+                                                                    const lastMsg = updated[updated.length - 1];
+                                                                    if (lastMsg && lastMsg.text === newMessage.text) {
+                                                                        lastMsg.reactions = selectedReactions;
+                                                                    }
+                                                                    return updated;
+                                                                });
+                                                            }, 2000 + Math.random() * 3000); // 2-5秒後
+                                                        }
+                                                    }}
+                                                    className="bg-gradient-to-r from-sky-500 to-blue-600 text-white px-6 py-2 rounded-xl text-sm font-black hover:from-sky-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl hover:scale-105"
+                                                >
                                                     送信
                                                 </button>
                                             </div>
